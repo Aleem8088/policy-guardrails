@@ -1,0 +1,192 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.14.3",
+  "resource_changes": [
+    {
+      "address": "aws_s3_bucket_public_access_block.website",
+      "mode": "managed",
+      "type": "aws_s3_bucket_public_access_block",
+      "name": "website",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "block_public_acls": false,
+          "block_public_policy": false,
+          "ignore_public_acls": true,
+          "restrict_public_buckets": true
+        },
+        "after_unknown": { "bucket": true, "id": true }
+      }
+    },
+    {
+      "address": "aws_s3_bucket_acl.website",
+      "mode": "managed",
+      "type": "aws_s3_bucket_acl",
+      "name": "website",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": { "acl": "public-read" },
+        "after_unknown": { "bucket": true, "id": true }
+      }
+    },
+    {
+      "address": "aws_ebs_volume.scratch",
+      "mode": "managed",
+      "type": "aws_ebs_volume",
+      "name": "scratch",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "availability_zone": "eu-west-1a",
+          "encrypted": false,
+          "size": 100,
+          "tags": { "Name": "scratch" },
+          "tags_all": { "Name": "scratch" }
+        },
+        "after_unknown": { "id": true }
+      }
+    },
+    {
+      "address": "aws_security_group.jumpbox",
+      "mode": "managed",
+      "type": "aws_security_group",
+      "name": "jumpbox",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "name": "jumpbox",
+          "ingress": [
+            { "protocol": "tcp", "from_port": 22, "to_port": 22, "cidr_blocks": ["0.0.0.0/0"], "ipv6_cidr_blocks": [] }
+          ],
+          "tags": null,
+          "tags_all": { "owner": "team-platform", "environment": "dev", "cost-center": "cc-1042" }
+        },
+        "after_unknown": { "id": true }
+      }
+    },
+    {
+      "address": "aws_vpc_security_group_ingress_rule.windows_rdp",
+      "mode": "managed",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "name": "windows_rdp",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "ip_protocol": "tcp",
+          "from_port": 3389,
+          "to_port": 3389,
+          "cidr_ipv4": "0.0.0.0/0",
+          "cidr_ipv6": null,
+          "tags": null,
+          "tags_all": { "owner": "team-platform", "environment": "dev", "cost-center": "cc-1042" }
+        },
+        "after_unknown": { "id": true, "security_group_id": true }
+      }
+    },
+    {
+      "address": "aws_eks_cluster.dev",
+      "mode": "managed",
+      "type": "aws_eks_cluster",
+      "name": "dev",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "name": "dev",
+          "vpc_config": [
+            { "endpoint_private_access": false, "endpoint_public_access": true }
+          ],
+          "tags": null,
+          "tags_all": { "owner": "team-platform", "environment": "dev", "cost-center": "cc-1042" }
+        },
+        "after_unknown": { "arn": true, "vpc_config": [ { "public_access_cidrs": true } ] }
+      }
+    },
+    {
+      "address": "azurerm_storage_account.shared",
+      "mode": "managed",
+      "type": "azurerm_storage_account",
+      "name": "shared",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "name": "stshareddev001",
+          "account_tier": "Standard",
+          "account_replication_type": "LRS",
+          "allow_nested_items_to_be_public": true,
+          "https_traffic_only_enabled": false,
+          "min_tls_version": "TLS1_0",
+          "tags": { "owner": "team-data" }
+        },
+        "after_unknown": { "id": true }
+      }
+    },
+    {
+      "address": "azurerm_storage_container.public_assets",
+      "mode": "managed",
+      "type": "azurerm_storage_container",
+      "name": "public_assets",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": { "name": "assets", "container_access_type": "blob" },
+        "after_unknown": { "id": true }
+      }
+    },
+    {
+      "address": "azurerm_network_security_rule.rdp_anywhere",
+      "mode": "managed",
+      "type": "azurerm_network_security_rule",
+      "name": "rdp_anywhere",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "name": "allow-rdp",
+          "direction": "Inbound",
+          "access": "Allow",
+          "protocol": "*",
+          "priority": 200,
+          "source_address_prefix": "*",
+          "destination_port_range": null,
+          "destination_port_ranges": ["3000-4000", "443"]
+        },
+        "after_unknown": { "id": true }
+      }
+    },
+    {
+      "address": "azurerm_kubernetes_cluster.dev",
+      "mode": "managed",
+      "type": "azurerm_kubernetes_cluster",
+      "name": "dev",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "name": "aks-dev-weu",
+          "local_account_disabled": false,
+          "private_cluster_enabled": false,
+          "api_server_access_profile": [],
+          "tags": {}
+        },
+        "after_unknown": { "id": true, "kube_config": true }
+      }
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+# Batch workloads don't need probes, but every other rule still applies.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: nightly-report
+  namespace: shop
+  labels:
+    app.kubernetes.io/name: nightly-report
+    owner: team-orders
+spec:
+  schedule: "0 2 * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+          containers:
+            - name: report
+              image: mcr.microsoft.com/dotnet/runtime:8.0@sha256:6a3e2a4bd1bd5fbf2ba6b7ed0e2ab2c4c3a8a5a7e3f6b1f0d7c9e8a1b2c3d4e5
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 128Mi

@@ -1,0 +1,20 @@
+# The "pwn request" pattern I reproduced in pipeline-security-lab.
+# Expected findings: GHA-001, GHA-002, GHA-003, GHA-004.
+name: preview
+
+on:
+  pull_request_target:
+    types: [opened, synchronize]
+
+jobs:
+  build-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Greet
+        run: echo "Building ${{ github.event.pull_request.title }} from ${{ github.head_ref }}"
+      - uses: some-org/deploy-preview@main
+        with:
+          token: ${{ secrets.DEPLOY_TOKEN }}

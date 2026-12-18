@@ -1,0 +1,15 @@
+# Time-boxed exceptions. Each entry needs rule, owner, reason and expires.
+# `resource` is a glob matched against the finding's resource (default "*").
+# `expires` is the last day (UTC) the waiver applies; quote it so YAML keeps
+# it a string. A waiver that has expired, is missing a field, or expires more
+# than guardrails.waivers.max_days out is ignored, and the finding fails again.
+#
+# Example:
+#
+# waivers:
+#   - rule: K8S-006
+#     resource: Deployment/shop/legacy-*
+#     owner: team-orders
+#     reason: Legacy app has no health endpoint; tracked in SHOP-142.
+#     expires: "2027-03-31"
+waivers: []

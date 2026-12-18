@@ -1,0 +1,32 @@
+# Passes every GitHub Actions rule: SHA-pinned actions, top-level
+# permissions, event data passed through env instead of interpolated.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Show PR title safely
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          printf 'Testing PR: %s\n' "$PR_TITLE"
+      - run: make test
+
+  lint:
+    uses: ./.github/workflows/lint.yml
+    permissions:
+      contents: read

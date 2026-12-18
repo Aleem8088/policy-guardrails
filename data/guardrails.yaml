@@ -1,0 +1,27 @@
+# Settings read by policy/lib/config. Every key is optional; the Rego file
+# holds the same defaults. Copy this file into your repo and pass it with
+# the action's `config` input to change them.
+guardrails:
+  # Severities that fail the run. Everything else is reported as a warning.
+  fail_on: [critical, high, medium]
+
+  kubernetes:
+    # Image references must start with one of these prefixes after short
+    # Docker Hub names are expanded (nginx -> docker.io/library/nginx).
+    approved_registries:
+      - ghcr.io/aleem8088/
+      - mcr.microsoft.com/
+      - registry.k8s.io/
+    required_labels:
+      - app.kubernetes.io/name
+      - owner
+
+  terraform:
+    required_tags:
+      - owner
+      - environment
+      - cost-center
+
+  waivers:
+    # A waiver that expires further out than this is rejected as invalid.
+    max_days: 180

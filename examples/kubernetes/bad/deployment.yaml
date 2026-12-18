@@ -1,0 +1,24 @@
+# The kind of manifest that gets copy-pasted from a blog post.
+# Expected findings: K8S-002, K8S-003, K8S-004, K8S-005, K8S-006, K8S-009, K8S-010.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: legacy-web
+  namespace: shop
+  labels:
+    app: legacy-web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: legacy-web
+  template:
+    metadata:
+      labels:
+        app: legacy-web
+    spec:
+      containers:
+        - name: web
+          image: nginx:latest
+          ports:
+            - containerPort: 80

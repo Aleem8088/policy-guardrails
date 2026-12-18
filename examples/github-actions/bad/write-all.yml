@@ -1,0 +1,14 @@
+# Over-privileged token and unpinned reusable workflow.
+# Expected findings: GHA-001, GHA-002.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: write-all
+
+jobs:
+  publish:
+    uses: some-org/shared-workflows/.github/workflows/release.yml@v2
+    secrets: inherit

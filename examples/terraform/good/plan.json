@@ -1,0 +1,198 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.14.3",
+  "resource_changes": [
+    {
+      "address": "aws_s3_bucket_public_access_block.logs",
+      "mode": "managed",
+      "type": "aws_s3_bucket_public_access_block",
+      "name": "logs",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "block_public_acls": true,
+          "block_public_policy": true,
+          "ignore_public_acls": true,
+          "restrict_public_buckets": true
+        },
+        "after_unknown": { "bucket": true, "id": true }
+      }
+    },
+    {
+      "address": "aws_ebs_volume.data",
+      "mode": "managed",
+      "type": "aws_ebs_volume",
+      "name": "data",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "availability_zone": "eu-west-1a",
+          "encrypted": true,
+          "size": 50,
+          "type": "gp3",
+          "tags": { "Name": "data" },
+          "tags_all": { "Name": "data", "owner": "team-platform", "environment": "prod", "cost-center": "cc-1042" }
+        },
+        "after_unknown": { "id": true, "kms_key_id": true, "tags": {}, "tags_all": {} }
+      }
+    },
+    {
+      "address": "aws_db_instance.orders",
+      "mode": "managed",
+      "type": "aws_db_instance",
+      "name": "orders",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["update"],
+        "before": { "storage_encrypted": true, "instance_class": "db.t4g.medium" },
+        "after": {
+          "engine": "postgres",
+          "instance_class": "db.t4g.large",
+          "storage_encrypted": true,
+          "tags": null,
+          "tags_all": { "owner": "team-orders", "environment": "prod", "cost-center": "cc-2001" }
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_security_group.bastion",
+      "mode": "managed",
+      "type": "aws_security_group",
+      "name": "bastion",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "name": "bastion",
+          "ingress": [
+            { "protocol": "tcp", "from_port": 22, "to_port": 22, "cidr_blocks": ["10.20.0.0/16"], "ipv6_cidr_blocks": [] },
+            { "protocol": "tcp", "from_port": 443, "to_port": 443, "cidr_blocks": ["0.0.0.0/0"], "ipv6_cidr_blocks": [] }
+          ],
+          "tags": null,
+          "tags_all": { "owner": "team-platform", "environment": "prod", "cost-center": "cc-1042" }
+        },
+        "after_unknown": { "id": true }
+      }
+    },
+    {
+      "address": "aws_eks_cluster.main",
+      "mode": "managed",
+      "type": "aws_eks_cluster",
+      "name": "main",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "name": "main",
+          "version": "1.34",
+          "vpc_config": [
+            { "endpoint_private_access": true, "endpoint_public_access": true, "public_access_cidrs": ["203.0.113.0/24"] }
+          ],
+          "tags": null,
+          "tags_all": { "owner": "team-platform", "environment": "prod", "cost-center": "cc-1042" }
+        },
+        "after_unknown": { "arn": true, "endpoint": true }
+      }
+    },
+    {
+      "address": "azurerm_storage_account.audit",
+      "mode": "managed",
+      "type": "azurerm_storage_account",
+      "name": "audit",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "name": "stauditprod001",
+          "account_tier": "Standard",
+          "account_replication_type": "ZRS",
+          "allow_nested_items_to_be_public": false,
+          "https_traffic_only_enabled": true,
+          "min_tls_version": "TLS1_2",
+          "tags": { "owner": "team-security", "environment": "prod", "cost-center": "cc-3300" }
+        },
+        "after_unknown": { "id": true, "primary_access_key": true }
+      }
+    },
+    {
+      "address": "azurerm_network_security_group.app",
+      "mode": "managed",
+      "type": "azurerm_network_security_group",
+      "name": "app",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "name": "nsg-app-prod",
+          "security_rule": [
+            {
+              "name": "allow-https",
+              "direction": "Inbound",
+              "access": "Allow",
+              "protocol": "Tcp",
+              "priority": 100,
+              "source_address_prefix": "Internet",
+              "source_address_prefixes": [],
+              "destination_port_range": "443",
+              "destination_port_ranges": []
+            },
+            {
+              "name": "allow-ssh-from-bastion",
+              "direction": "Inbound",
+              "access": "Allow",
+              "protocol": "Tcp",
+              "priority": 110,
+              "source_address_prefix": "10.50.1.0/26",
+              "source_address_prefixes": [],
+              "destination_port_range": "22",
+              "destination_port_ranges": []
+            }
+          ],
+          "tags": { "owner": "team-platform", "environment": "prod", "cost-center": "cc-1042" }
+        },
+        "after_unknown": { "id": true }
+      }
+    },
+    {
+      "address": "azurerm_kubernetes_cluster.main",
+      "mode": "managed",
+      "type": "azurerm_kubernetes_cluster",
+      "name": "main",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "name": "aks-prod-weu",
+          "local_account_disabled": true,
+          "private_cluster_enabled": true,
+          "api_server_access_profile": [],
+          "tags": { "owner": "team-platform", "environment": "prod", "cost-center": "cc-1042" }
+        },
+        "after_unknown": { "id": true, "kube_config": true }
+      }
+    },
+    {
+      "address": "aws_s3_bucket.old_logs",
+      "mode": "managed",
+      "type": "aws_s3_bucket",
+      "name": "old_logs",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["delete"],
+        "before": { "bucket": "old-logs", "tags": {} },
+        "after": null,
+        "after_unknown": {}
+      }
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+project:
+  roots:
+    - policy
+
+rules:
+  imports:
+    unresolved-reference:
+      # Supplied at runtime from data files (data/*.yaml or the action inputs).
+      except-paths:
+        - data.guardrails
+        - data.guardrails.*
+        - data.waivers
+  idiomatic:
+    prefer-string-interpolation:
+      # Kept on sprintf so the policies load in older OPA and Conftest
+      # releases that people still pin in CI.
+      level: ignore
+  performance:
+    with-outside-test-context:
+      # Test-only helpers (_ids, _details) wrap `with` to keep tests short.
+      level: error
+      ignore:
+        files:
+          - "*_test.rego"
+  style:
+    line-length:
+      # METADATA remediation strings are single YAML lines.
+      max-line-length: 160
+    messy-rule:
+      # Each `findings` definition sits next to the helpers it uses and its
+      # METADATA block; grouping them would scatter the rule documentation.
+      level: ignore
