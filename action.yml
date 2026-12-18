@@ -1,0 +1,116 @@
+name: policy-guardrails
+description: Check Kubernetes manifests, Terraform plans, Dockerfiles and GitHub Actions workflows against OPA/Rego guardrails.
+author: Mohammed Aleemullah
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  paths:
+    description: Files or directories to scan, separated by spaces or newlines. Paths must not contain spaces.
+    required: false
+    default: "."
+  policies:
+    description: Comma-separated policy sets (kubernetes, terraform, docker, github-actions) or "all".
+    required: false
+    default: all
+  config:
+    description: Settings file (see data/guardrails.yaml). Defaults to the one shipped with the action.
+    required: false
+    default: ""
+  waivers:
+    description: Waiver file (see data/waivers.yaml). Defaults to an empty list.
+    required: false
+    default: ""
+  sarif-file:
+    description: Where to write the SARIF report. Set to an empty string to skip it.
+    required: false
+    default: policy-guardrails.sarif
+  step-summary:
+    description: Append a markdown summary to the job summary (GITHUB_STEP_SUMMARY).
+    required: false
+    default: "true"
+  fail-on-findings:
+    description: Fail the step when any finding is at a failing severity. Set to "false" to report only.
+    required: false
+    default: "true"
+  conftest-version:
+    description: Conftest version to install. The default version is verified against pinned SHA-256 checksums.
+    required: false
+    default: 0.71.1
+
+outputs:
+  result:
+    description: '"passed" or "failed"'
+    value: ${{ steps.check.outputs.result }}
+  failures:
+    description: Number of failing findings.
+    value: ${{ steps.check.outputs.failures }}
+  warnings:
+    description: Number of warnings (low severity, not waived).
+    value: ${{ steps.check.outputs.warnings }}
+  waived:
+    description: Number of findings covered by an active waiver.
+    value: ${{ steps.check.outputs.waived }}
+  sarif-file:
+    description: Path of the SARIF report, if one was written.
+    value: ${{ steps.check.outputs.sarif-file }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install Conftest
+      shell: bash
+      env:
+        CONFTEST_VERSION: ${{ inputs.conftest-version }}
+      run: |
+        bash "${GITHUB_ACTION_PATH}/scripts/install-conftest.sh" "${RUNNER_TEMP}/policy-guardrails-bin"
+
+    - name: Run policies
+      id: check
+      shell: bash
+      env:
+        INPUT_PATHS: ${{ inputs.paths }}
+        INPUT_POLICIES: ${{ inputs.policies }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_WAIVERS: ${{ inputs.waivers }}
+        INPUT_SARIF: ${{ inputs.sarif-file }}
+        INPUT_SUMMARY: ${{ inputs.step-summary }}
+        INPUT_FAIL: ${{ inputs.fail-on-findings }}
+      run: |
+        set -euo pipefail
+        cli="${GITHUB_ACTION_PATH}/scripts/guardrails.py"
+        report="${RUNNER_TEMP}/policy-guardrails.json"
+
+        # Split on whitespace without glob expansion.
+        set -f
+        # shellcheck disable=SC2206
+        paths=(${INPUT_PATHS})
+        set +f
+
+        args=(check --conftest "${RUNNER_TEMP}/policy-guardrails-bin/conftest" --policies "${INPUT_POLICIES}" --json "${report}")
+        [[ -n "${INPUT_CONFIG}" ]] && args+=(--config "${INPUT_CONFIG}")
+        [[ -n "${INPUT_WAIVERS}" ]] && args+=(--waivers "${INPUT_WAIVERS}")
+        [[ -n "${INPUT_SARIF}" ]] && args+=(--sarif "${INPUT_SARIF}")
+        [[ "${INPUT_SUMMARY}" == "true" ]] && args+=(--markdown "${GITHUB_STEP_SUMMARY}" --append-markdown)
+
+        rc=0
+        python3 "${cli}" "${args[@]}" "${paths[@]}" || rc=$?
+        if [[ ${rc} -gt 1 ]]; then
+          echo "::error title=policy-guardrails::the check could not run (exit ${rc})"
+          exit "${rc}"
+        fi
+
+        python3 - "${report}" >> "${GITHUB_OUTPUT}" <<'PY'
+        import json, sys
+        summary = json.load(open(sys.argv[1], encoding="utf-8"))["summary"]
+        print(f"result={'failed' if summary['failures'] else 'passed'}")
+        for key in ("failures", "warnings", "waived"):
+            print(f"{key}={summary[key]}")
+        PY
+        echo "sarif-file=${INPUT_SARIF}" >> "${GITHUB_OUTPUT}"
+
+        if [[ ${rc} -eq 1 && "${INPUT_FAIL}" == "true" ]]; then
+          echo "::error title=policy-guardrails::policy failures found; see the job summary or SARIF report"
+          exit 1
+        fi

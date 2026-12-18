@@ -1,0 +1,179 @@
+# Runs the composite action from this repo the way another repo would, and
+# asserts the outcome: good examples pass, every bad example fails, waivers
+# behave, and this repo's own workflows pass the GitHub Actions policies.
+name: self-test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  good-examples-pass:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run action on examples/*/good
+        id: good
+        uses: ./
+        with:
+          paths: |
+            examples/kubernetes/good
+            examples/terraform/good
+            examples/docker/good
+            examples/github-actions/good
+          sarif-file: good.sarif
+
+      - name: Assert clean result
+        env:
+          RESULT: ${{ steps.good.outputs.result }}
+          FAILURES: ${{ steps.good.outputs.failures }}
+          WARNINGS: ${{ steps.good.outputs.warnings }}
+        run: |
+          echo "result=${RESULT} failures=${FAILURES} warnings=${WARNINGS}"
+          test "${RESULT}" = "passed"
+          test "${FAILURES}" -eq 0
+          test "${WARNINGS}" -eq 0
+          python3 -c "import json,sys; r=json.load(open('good.sarif'))['runs'][0]['results']; sys.exit(len(r))"
+
+  bad-examples-fail:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - set: kubernetes
+            rules: K8S-001 K8S-002 K8S-003 K8S-004 K8S-005 K8S-006 K8S-007 K8S-008 K8S-009 K8S-010
+          - set: terraform
+            rules: TF-001 TF-AWS-001 TF-AWS-002 TF-AWS-003 TF-AWS-004 TF-AZ-001 TF-AZ-002 TF-AZ-003 TF-AZ-004 TF-AZ-005
+          - set: docker
+            rules: DOCKER-001 DOCKER-002 DOCKER-003 DOCKER-004 DOCKER-005
+          - set: github-actions
+            rules: GHA-001 GHA-002 GHA-003 GHA-004
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run action on examples/${{ matrix.set }}/bad
+        id: bad
+        continue-on-error: true
+        uses: ./
+        with:
+          paths: examples/${{ matrix.set }}/bad
+          policies: ${{ matrix.set }}
+          sarif-file: bad-${{ matrix.set }}.sarif
+
+      - name: Assert the step failed and every rule fired
+        env:
+          OUTCOME: ${{ steps.bad.outcome }}
+          FAILURES: ${{ steps.bad.outputs.failures }}
+          SARIF: bad-${{ matrix.set }}.sarif
+          EXPECTED_RULES: ${{ matrix.rules }}
+        run: |
+          echo "outcome=${OUTCOME} failures=${FAILURES}"
+          test "${OUTCOME}" = "failure"
+          test "${FAILURES}" -gt 0
+          python3 - <<'PY'
+          import json, os, sys
+          sarif = json.load(open(os.environ["SARIF"], encoding="utf-8"))
+          fired = {r["ruleId"] for r in sarif["runs"][0]["results"]}
+          expected = set(os.environ["EXPECTED_RULES"].split())
+          missing = expected - fired
+          print("fired:", " ".join(sorted(fired)))
+          sys.exit(f"rules that did not fire: {sorted(missing)}" if missing else 0)
+          PY
+
+      - name: Keep the SARIF report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sarif-${{ matrix.set }}
+          path: bad-${{ matrix.set }}.sarif
+          retention-days: 7
+
+  waivers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Dates are computed at run time so the test never goes stale.
+      - name: Write a waiver file with one active and one expired waiver
+        run: |
+          cat > "${RUNNER_TEMP}/waivers.yaml" <<EOF
+          waivers:
+            - rule: DOCKER-002
+              owner: team-platform
+              reason: vendor installer, checksum tracked in PLAT-12
+              expires: "$(date -u -d '+30 days' +%F)"
+            - rule: DOCKER-003
+              owner: team-platform
+              reason: this one has expired and must not apply
+              expires: "$(date -u -d '-2 days' +%F)"
+          EOF
+          cat "${RUNNER_TEMP}/waivers.yaml"
+
+      - name: Run action with waivers
+        id: waived
+        uses: ./
+        with:
+          paths: examples/docker/bad
+          waivers: ${{ runner.temp }}/waivers.yaml
+          sarif-file: waived.sarif
+          fail-on-findings: "false"
+
+      - name: Assert the active waiver applied and the expired one did not
+        env:
+          WAIVED: ${{ steps.waived.outputs.waived }}
+          RESULT: ${{ steps.waived.outputs.result }}
+        run: |
+          echo "result=${RESULT} waived=${WAIVED}"
+          test "${WAIVED}" -eq 1
+          test "${RESULT}" = "failed"
+          python3 - <<'PY'
+          import json
+          results = json.load(open("waived.sarif"))["runs"][0]["results"]
+          suppressed = {r["ruleId"] for r in results if r.get("suppressions")}
+          failing = {r["ruleId"] for r in results if r["level"] == "error" and not r.get("suppressions")}
+          assert suppressed == {"DOCKER-002"}, suppressed
+          assert "DOCKER-002" not in failing, failing
+          assert "DOCKER-003" in failing, failing
+          print("suppressed:", suppressed, "failing:", sorted(failing))
+          PY
+
+  dogfood:
+    name: this repo's workflows pass its own policies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./
+        with:
+          paths: .github/workflows action.yml
+          policies: github-actions
+          sarif-file: ""
