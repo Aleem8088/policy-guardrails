@@ -1,6 +1,9 @@
 # Runs the composite action from this repo the way another repo would, and
 # asserts the outcome: good examples pass, every bad example fails, waivers
 # behave, and this repo's own workflows pass the GitHub Actions policies.
+#
+# The action is called as `./` on purpose: it runs exactly the checked-out
+# tree under test, so zizmor's self-repository suggestion is ignored here.
 name: self-test
 
 on:
@@ -28,7 +31,7 @@ jobs:
 
       - name: Run action on examples/*/good
         id: good
-        uses: ./
+        uses: ./ # zizmor: ignore[self-repository]
         with:
           paths: |
             examples/kubernetes/good
@@ -50,6 +53,7 @@ jobs:
           python3 -c "import json,sys; r=json.load(open('good.sarif'))['runs'][0]['results']; sys.exit(len(r))"
 
   bad-examples-fail:
+    name: bad-examples-fail (${{ matrix.set }})
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -74,7 +78,7 @@ jobs:
       - name: Run action on examples/${{ matrix.set }}/bad
         id: bad
         continue-on-error: true
-        uses: ./
+        uses: ./ # zizmor: ignore[self-repository]
         with:
           paths: examples/${{ matrix.set }}/bad
           policies: ${{ matrix.set }}
@@ -135,7 +139,7 @@ jobs:
 
       - name: Run action with waivers
         id: waived
-        uses: ./
+        uses: ./ # zizmor: ignore[self-repository]
         with:
           paths: examples/docker/bad
           waivers: ${{ runner.temp }}/waivers.yaml
@@ -172,7 +176,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./
+      - uses: ./ # zizmor: ignore[self-repository]
         with:
           paths: .github/workflows action.yml
           policies: github-actions

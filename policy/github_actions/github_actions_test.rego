@@ -45,6 +45,8 @@ test_short_sha_fails if "GHA-001" in _ids(_with_steps([{"uses": "org/action@3d3c
 
 test_local_action_passes if not "GHA-001" in _ids(_with_steps([{"uses": "./.github/actions/setup"}]))
 
+test_self_repository_action_passes if not "GHA-001" in _ids(_with_steps([{"uses": "$/.github/actions/setup"}]))
+
 test_docker_digest_passes if {
 	uses := "docker://alpine@sha256:21dc6063fd678b478f57c0e13f47560d0ea4eeba26dfc947b2a4f81f686b9f45"
 	not "GHA-001" in _ids(_with_steps([{"uses": uses}]))

@@ -76,6 +76,9 @@ _uses contains {"where": sprintf("%s:jobs.%s", [_name, job_id]), "uses": job.use
 
 _pinned(uses) if startswith(uses, "./")
 
+# "$/path" is the self-repository form: same repo, same commit as the workflow.
+_pinned(uses) if startswith(uses, "$/")
+
 _pinned(uses) if {
 	startswith(uses, "docker://")
 	contains(uses, "@sha256:")

@@ -224,7 +224,8 @@ def parse_results(policy: str, results: list[dict]) -> list[Finding]:
     from multi-document YAML files."""
     findings: dict[tuple, Finding] = {}
     for result in results:
-        filename = Path(result["filename"]).as_posix()
+        # Conftest on Windows reports backslash paths; SARIF and reports want "/".
+        filename = result["filename"].replace("\\", "/")
         for level, key in (("failure", "failures"), ("warning", "warnings")):
             for item in result.get(key) or []:
                 meta = item.get("metadata") or {}
