@@ -1,0 +1,17 @@
+[project]
+name = "policy-guardrails"
+version = "0.1.0"
+description = "Wrapper CLI for the policy-guardrails Rego library"
+requires-python = ">=3.10"
+license = "MIT"
+
+[tool.ruff]
+line-length = 140
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "PTH", "RUF"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

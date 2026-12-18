@@ -1,0 +1,3 @@
+# Dev-only tooling. The CLI itself (scripts/guardrails.py) uses only the standard library.
+ruff==0.17.8
+pytest==9.2.0
