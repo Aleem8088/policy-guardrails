@@ -11,6 +11,10 @@ in a reusable GitHub Action that writes SARIF and a job summary.
 I built this from scratch. The inputs under `examples/` are sample data I
 wrote for it, not anything taken from a real environment.
 
+![How policy-guardrails works: animated data flow](docs/img/how-it-works.svg)
+
+[Read the full write-up](docs/blog.md) for a step-by-step walkthrough. For sharing, there is a GIF version at [docs/img/how-it-works.gif](docs/img/how-it-works.gif).
+
 ## Why I built it
 
 Most review comments I have left on platform PRs were the same dozen things:
